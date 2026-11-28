@@ -1,0 +1,28 @@
+[project]
+name = "vzdata"
+version = "0.1.0"
+description = "Venezuela's economy in data: inflation, the bolivar, income, migration, remittances and homicides."
+authors = [
+    { name = "Rosany Teran" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.1",
+    "requests>=2.34.2",
+]
+
+[project.scripts]
+vzdata = "vzdata.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.4,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
