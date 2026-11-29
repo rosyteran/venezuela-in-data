@@ -51,7 +51,7 @@ def percent_log(x: float, _pos=None) -> str:
 
 def oil_production(df: pd.DataFrame, t: Theme):
     fig, ax = new_figure(
-        "The oil that paid for everything",
+        "From 3 million barrels of oil a day to half a million",
         "Crude oil production, millions of barrels per day",
         "U.S. Energy Information Administration, International Energy Statistics (INTL.57-1-VEN-TBPD.A)",
         t,

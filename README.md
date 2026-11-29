@@ -12,7 +12,7 @@ Every chart has a matching table in [`data/processed/`](data/processed/). The ra
 
 ---
 
-## 1. The oil that paid for everything
+## 1. Oil: from 3 million barrels a day to half a million
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/01-oil-production-dark.png">
