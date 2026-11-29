@@ -46,6 +46,38 @@ def percent_log(x: float, _pos=None) -> str:
     return f"{x:,.0f}%" if x >= 1 else f"{x:g}%"
 
 
+# --- Oil production ------------------------------------------------------------------
+
+
+def oil_production(df: pd.DataFrame, t: Theme):
+    fig, ax = new_figure(
+        "The oil that paid for everything",
+        "Crude oil production, millions of barrels per day",
+        "U.S. Energy Information Administration, International Energy Statistics (INTL.57-1-VEN-TBPD.A)",
+        t,
+    )
+    col = "crude_oil_kbd"
+    y = df[col] / 1000
+    ax.plot(df["year"], y, color=t.series[0])
+    ax.fill_between(df["year"], y, color=t.series[0], alpha=0.10, linewidth=0)
+    recent = df[df["year"] >= 1990]
+    peak = recent.loc[recent[col].idxmax()]
+    trough = df[df["year"] > peak["year"]].nsmallest(1, col).iloc[0]
+    drop = 1 - trough[col] / peak[col]
+    for row in (peak, trough):
+        end_dot(ax, row["year"], row[col] / 1000, t.series[0], t)
+    ax.annotate(f"{int(peak['year'])}: {peak[col] / 1000:.1f} million", xy=(peak["year"], peak[col] / 1000),
+                xytext=(0, 12), textcoords="offset points", ha="center", fontsize=10, color=t.text)
+    ax.annotate(f"{int(trough['year'])}: {trough[col] / 1000:.2f} million\n{drop:.0%} below {int(peak['year'])}",
+                xy=(trough["year"], trough[col] / 1000), xytext=(0, -30), textcoords="offset points",
+                ha="center", fontsize=10, color=t.text)
+    last = df.iloc[-1]
+    end_label(ax, last["year"], last[col] / 1000, f"{int(last['year'])}: {last[col] / 1000:.2f} million", t)
+    ax.set_ylim(0, y.max() * 1.15)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: f"{v:g}M" if v else "0"))
+    return fig
+
+
 # --- 1. Official vs. independent monthly inflation -------------------------------
 
 
@@ -56,14 +88,31 @@ def inflation_bcv_vs_ovf(df: pd.DataFrame, t: Theme):
         "BCV and OVF, via observatoriodefinanzas.org",
         t,
     )
+    # Shade the months where both estimates exist: the only span where they can be compared.
+    both = df.dropna(subset=["bcv_pct", "ovf_pct"])
+    if not both.empty:
+        half_month = pd.Timedelta(days=15)
+        ax.axvspan(both["month"].min() - half_month, both["month"].max() + half_month,
+                   color=t.grid, alpha=0.6, linewidth=0, zorder=0)
+        ax.text(both["month"].min() - half_month, 1.0, f" {len(both)} months with both estimates",
+                transform=ax.get_xaxis_transform(), va="top", fontsize=9, color=t.text_secondary)
     series = [("bcv_pct", "Central bank (BCV)", t.series[0]), ("ovf_pct", "Independent (OVF)", t.series[1])]
     for col, label, color in series:
         s = df.dropna(subset=[col])
         ax.plot(s["month"], s[col], color=color, label=label)
         last = s.iloc[-1]
         end_dot(ax, last["month"], last[col], color, t)
-        end_label(ax, last["month"], last[col], f"{label.split(' (')[0]}\n{last[col]:.1f}% ({last['month']:%b %Y})", t)
-    ax.set_ylim(bottom=0)
+        text = f"{label.split(' (')[0]}\n{last[col]:.1f}% ({last['month']:%b %Y})"
+        if last["month"] == df["month"].max():
+            end_label(ax, last["month"], last[col], text, t)
+        else:
+            # A series that ends early is labelled above its last point, clear of the other line.
+            ax.annotate(text, xy=(last["month"], last[col]), xytext=(0, 12), textcoords="offset points",
+                        ha="center", va="bottom", fontsize=10, color=t.text)
+    # Never clip a month of falling prices: the floor goes below zero when the data does.
+    low = min(0.0, df[["bcv_pct", "ovf_pct"]].min().min())
+    ax.set_ylim(bottom=low - 2 if low < 0 else 0)
+    ax.axhline(0, color=t.axis, linewidth=1)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: f"{v:.0f}%"))
     ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
@@ -126,6 +175,18 @@ def bolivar_per_dollar(df: pd.DataFrame, t: Theme):
         ax.text(date, top / 2 / 1000**i, f" {date:%b %Y}:\n {zeros} zeros removed", fontsize=9,
                 color=t.text_secondary, va="top", ha="right" if i == 1 else "left",
                 bbox={"facecolor": t.surface, "edgecolor": "none", "pad": 1})
+    # The biggest one-day rise is not a market move: in February 2018 the official
+    # series stops quoting the fixed rate (DIPRO, 10 bolivares fuertes) and starts
+    # quoting the DICOM auction rate.
+    rise = (df["rate_reported"] / df["rate_reported"].shift()).idxmax()
+    switch = df.loc[rise]
+    ax.annotate(
+        f"{switch['date']:%b %Y}: the official rate\nswitches from a fixed rate\nto an auction rate",
+        xy=(switch["date"], switch["rate_old_bolivares"]),
+        xytext=(-10, 0), textcoords="offset points", ha="right", va="center",
+        fontsize=9, color=t.text_secondary,
+        bbox={"facecolor": t.surface, "edgecolor": "none", "pad": 1},
+    )
     first, last = df.iloc[0], df.iloc[-1]
     end_dot(ax, last["date"], last["rate_old_bolivares"], t.series[0], t)
     end_label(ax, last["date"], last["rate_old_bolivares"], f"{big_number(last['rate_old_bolivares'])}\n({last['date']:%b %Y})", t)
@@ -274,15 +335,18 @@ def homicides(df: pd.DataFrame, t: Theme):
     return fig
 
 
+# Numbered in story order: the cause, the fall, prices, the currency, whose
+# numbers to trust, the people who left, the money they send, and violence.
 CHARTS = {
-    "01-inflation-bcv-vs-ovf": (inflation_bcv_vs_ovf, "inflation_monthly_bcv_vs_ovf"),
-    "02-inflation-gap": (inflation_gap, "inflation_monthly_bcv_vs_ovf"),
-    "03-bolivar-per-dollar": (bolivar_per_dollar, "bolivar_per_dollar_daily"),
-    "04-inflation-long-run": (inflation_long_run, "inflation_annual_imf"),
-    "05-gdp-per-capita": (gdp_per_capita, "gdp_per_capita"),
-    "06-displaced-abroad": (displaced_abroad, "displaced_abroad_unhcr"),
-    "07-remittances": (remittances, "remittances"),
-    "08-homicides": (homicides, "homicides_per_100k"),
+    "01-oil-production": (oil_production, "oil_production"),
+    "02-gdp-per-capita": (gdp_per_capita, "gdp_per_capita"),
+    "03-inflation-long-run": (inflation_long_run, "inflation_annual_imf"),
+    "04-bolivar-per-dollar": (bolivar_per_dollar, "bolivar_per_dollar_daily"),
+    "05-inflation-bcv-vs-ovf": (inflation_bcv_vs_ovf, "inflation_monthly_bcv_vs_ovf"),
+    "06-inflation-gap": (inflation_gap, "inflation_monthly_bcv_vs_ovf"),
+    "07-displaced-abroad": (displaced_abroad, "displaced_abroad_unhcr"),
+    "08-remittances": (remittances, "remittances"),
+    "09-homicides": (homicides, "homicides_per_100k"),
 }
 
 

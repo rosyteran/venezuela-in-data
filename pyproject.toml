@@ -1,7 +1,7 @@
 [project]
 name = "vzdata"
 version = "0.1.0"
-description = "Venezuela's economy in data: inflation, the bolivar, income, migration, remittances and homicides."
+description = "Venezuela's economy in data: oil, income, inflation, the bolivar, migration, remittances and homicides."
 authors = [
     { name = "Rosany Teran" }
 ]

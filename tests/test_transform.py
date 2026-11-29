@@ -50,3 +50,29 @@ def test_gap_is_independent_minus_official(tmp_path: Path):
     assert df.loc[0, "gap_pts"] == pytest.approx(3.5)
     assert pd.isna(df.loc[1, "gap_pts"])  # no OVF figure that month
     assert df.loc[1, "bcv_flag"] == "(*)"
+
+
+def test_extracts_one_eia_series_unchanged():
+    import io
+    import zipfile
+
+    from vzdata.fetch import extract_eia_series
+
+    wanted = '{"series_id":"INTL.57-1-VEN-TBPD.A","data":[["2025",972.6]]}'
+    other = '{"series_id":"INTL.57-1-COL-TBPD.A","data":[["2025",745.0]]}'
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("INTL.txt", f"{other}\n{wanted}\n")
+    assert extract_eia_series(buffer.getvalue(), "INTL.57-1-VEN-TBPD.A") == wanted + "\n"
+    with pytest.raises(ValueError):
+        extract_eia_series(buffer.getvalue(), "INTL.57-1-XXX-TBPD.A")
+
+
+def test_oil_production_skips_missing_years(tmp_path: Path):
+    from vzdata.transform import eia_oil_production
+
+    raw = tmp_path / "eia.json"
+    raw.write_text('{"series_id":"x","data":[["2025",972.6],["1973",3366.0],["1980","NA"]]}')
+    df = eia_oil_production(raw)
+    assert df["year"].tolist() == [1973, 2025]
+    assert df["crude_oil_kbd"].tolist() == pytest.approx([3366.0, 972.6])

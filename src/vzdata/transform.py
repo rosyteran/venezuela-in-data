@@ -72,6 +72,14 @@ def world_bank(raw: Path, name: str) -> pd.DataFrame:
     return df.dropna().sort_values("year").reset_index(drop=True)
 
 
+def eia_oil_production(raw: Path) -> pd.DataFrame:
+    """Annual crude oil production, thousand barrels per day (one EIA bulk series)."""
+    series = json.loads(raw.read_text())
+    rows = [(int(year), value) for year, value in series["data"] if isinstance(value, (int, float))]
+    df = pd.DataFrame(rows, columns=["year", "crude_oil_kbd"])
+    return df.sort_values("year").reset_index(drop=True)
+
+
 def unhcr_displacement(raw: Path) -> pd.DataFrame:
     items = json.loads(raw.read_text())["items"]
     df = pd.DataFrame(items)[["year", "refugees", "asylum_seekers", "oip"]]
@@ -85,6 +93,7 @@ def unhcr_displacement(raw: Path) -> pd.DataFrame:
 def build_all(raw_dir: Path, out_dir: Path, first_projection_year: int) -> dict[str, pd.DataFrame]:
     out_dir.mkdir(parents=True, exist_ok=True)
     tables = {
+        "oil_production": eia_oil_production(raw_dir / "eia_INTL.57-1-VEN-TBPD.A.json"),
         "inflation_monthly_bcv_vs_ovf": inflation_monthly(raw_dir / "ovf_inflation.csv"),
         "bolivar_per_dollar_daily": bolivar_per_dollar(raw_dir / "fred_DEXVZUS.csv"),
         "inflation_annual_imf": imf_inflation(raw_dir / "imf_PCPIPCH_VEN.json", first_projection_year),
