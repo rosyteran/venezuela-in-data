@@ -1,6 +1,6 @@
 # Venezuela in data
 
-Venezuela's economy in nine charts, told in order: the oil that paid for everything, the fall in income, hyperinflation, the bolívar, whose inflation numbers to trust, the people who left, the money they send home, and violent crime. All the data is public and downloaded by one command. All the charts are rebuilt from that data.
+Venezuela's economy in nine charts, told in order: oil production, the fall in income, hyperinflation, the bolívar, whose inflation numbers to trust, the people who left, the money they send home, and violent crime. All the data is public and downloaded by one command. All the charts are rebuilt from that data.
 
 ```bash
 uv run vzdata all     # download the data, build the tables, draw the charts
