@@ -1,6 +1,8 @@
 # Venezuela in data
 
-Venezuela's economy in nine charts, told in order: oil production, the fall in income, hyperinflation, the bolívar, whose inflation numbers to trust, the people who left, the money they send home, and violent crime. All the data is public and downloaded by one command. All the charts are rebuilt from that data.
+Venezuela's economy in nine charts, told in order. They cover oil production, the fall in income, hyperinflation, the bolívar, whose inflation numbers to trust, the people who left, the money they send home, and violent crime. All the data is public and downloaded by one command. All the charts are rebuilt from that data.
+
+The [Venezuela data stories](https://github.com/rosyteran/venezuela-data-stories) use these tables and charts. Read them at [rosyteran.github.io/venezuela-data-stories](https://rosyteran.github.io/venezuela-data-stories/).
 
 What it shows: a tested Python pipeline (pandas, matplotlib) that pulls from six public sources, finds the currency redenominations in the exchange-rate data instead of hard-coding them, and never fills in missing values.
 
@@ -11,11 +13,12 @@ Needs Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
 ```bash
 git clone https://github.com/rosyteran/venezuela-in-data && cd venezuela-in-data
 uv run vzdata all     # download the data, build the tables, draw the charts
+uv run vzdata fetch   # download the data only
 uv run vzdata build   # rebuild tables and charts from data/raw/ only
 uv run pytest         # run the tests
 ```
 
-Every chart has a matching table in [`data/processed/`](data/processed/). The raw downloads are in [`data/raw/`](data/raw/). They are unchanged, and `RETRIEVED.txt` holds the download date. The EIA publishes its international data as one large bulk file, so only Venezuela's crude oil series is kept from it, as it appears in the file (retrieved 2026-11-28).
+Each chart is drawn from a table in [`data/processed/`](data/processed/); charts 5 and 6 share one. The raw downloads are in [`data/raw/`](data/raw/), and `RETRIEVED.txt` holds the download date. They are unchanged, except the EIA file: the EIA publishes its international data as one large bulk file, so only Venezuela's crude oil series is kept from it, as it appears in the bulk file (retrieved 2026-11-28).
 
 ---
 
@@ -44,7 +47,7 @@ GDP per person fell 73%, from $4,656 in 2008 to $1,256 in 2020 (in constant 2015
   <img alt="Log-scale line chart of Venezuela's annual inflation, 1980 to 2027, peaking at 65,374% in 2018 by the IMF's figures." src="charts/03-inflation-long-run-light.png">
 </picture>
 
-By the IMF's figures, inflation peaked at 65,374% in 2018. Years from the download year onward are IMF projections and are drawn dashed. The IMF has revised its estimates for these years several times, and other sources give different peaks.
+By the IMF's figures, inflation peaked at 65,374% in 2018. Years from the download year onward are IMF projections and are drawn dashed. The IMF has revised its estimates for these years, and other sources give different peaks.
 
 ## 4. Fourteen zeros
 
@@ -53,11 +56,11 @@ By the IMF's figures, inflation peaked at 65,374% in 2018. Years from the downlo
   <img alt="Log-scale line chart of the official bolívar-per-dollar rate, 2000 to 2026, restated in pre-2008 bolívares, with the 2008, 2018 and 2021 redenominations and the February 2018 switch to an auction rate marked." src="charts/04-bolivar-per-dollar-light.png">
 </picture>
 
-Venezuela removed zeros from its currency three times: 3 in 2008, 5 in 2018 and 6 in 2021. Put the whole history back into the bolívares of 2000, and one US dollar went from 650 bolívares in January 2000 to about 92 quadrillion (9.2 × 10¹⁶) in November 2026.
+Venezuela removed zeros from its currency three times: 3 in 2008, 5 in 2018 and 6 in 2021. Put the whole history back into pre-2008 bolívares, and one US dollar went from 650 bolívares in January 2000 to about 92 quadrillion (9.2 × 10¹⁶) in November 2026.
 
-*Method:* FRED's series DEXVZUS already restates the years before 2008 in the 2008 currency. The code multiplies by 1,000 to undo that. It finds the 2018 and 2021 redenominations in the data itself: a one-day drop to 1/100,000 or 1/1,000,000 of the day before is the only kind of jump that counts. Devaluations push the rate up, so they are never mistaken for redenominations. Tests cover this logic. This is the official rate; the street rate was often much higher. The largest one-day rise, in February 2018 (from 9.98 to 24,938 bolívares fuertes per dollar over three trading days), is the series switching from the fixed DIPRO rate to the DICOM auction rate, not a single day of trading, and the chart labels it.
+*Method:* FRED's series DEXVZUS already restates the years before 2008 in the 2008 currency. The code multiplies by 1,000 to undo that. It finds the 2018 and 2021 redenominations in the data itself: a one-day drop to 1/100,000 or 1/1,000,000 of the day before is the only kind of jump that counts. Devaluations push the rate up, so they are never mistaken for redenominations. Tests cover this logic. This is the official rate; the street rate was often much higher. The largest one-day rise came in February 2018: from 9.98 to 24,938 bolívares fuertes (the name of the bolívar from 2008 to 2018) per dollar over three trading days. It is the series switching from the fixed DIPRO rate to the DICOM auction rate, not a single day of trading, and the chart labels it.
 
-## 5. Two answers to one question: how fast are prices rising?
+## 5. Monthly inflation: central bank against independent estimate
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/05-inflation-bcv-vs-ovf-dark.png">
@@ -89,7 +92,7 @@ UNHCR now counts 7.7 million Venezuelans abroad as refugees, asylum seekers, or 
   <img alt="Line chart of personal remittances received by Venezuela, 2000 to 2025, rising from near zero before 2015 to $4.3 billion in 2025." src="charts/08-remittances-light.png">
 </picture>
 
-Remittances stayed under $0.25 billion a year before 2015, then reached $4.3 billion in 2025, rising as emigration rose.
+Remittances stayed under $0.25 billion a year before 2015, then reached $4.3 billion in 2025, rising over the same years as emigration.
 
 ## 8. Homicides
 
@@ -121,6 +124,6 @@ The official homicide rate peaked at 63 per 100,000 people in 2014. Gaps in the 
 
 ## How this was built
 
-This project was built with help from Claude Code, an AI coding assistant. The charts follow a fixed color system. The palette was checked for color-blind readers, every chart is drawn for both light and dark mode, and every chart has a data table.
+This project was built with help from Claude Code, an AI coding assistant. The charts follow a fixed color system. The palette was checked for color-blind readers: its three series colors pass colorblind-separation checks in light and dark mode (see `src/vzdata/style.py`), every chart is drawn for both light and dark mode, and every chart is drawn from a data table.
 
 License: [MIT](LICENSE) (the code). The data belongs to its publishers, under their own terms.
