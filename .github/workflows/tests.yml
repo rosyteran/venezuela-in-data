@@ -1,0 +1,19 @@
+# Run the test suite on every pull request and on main.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # --locked fails the run if uv.lock is out of date with pyproject.toml.
+      - run: uv run --locked pytest
