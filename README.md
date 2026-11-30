@@ -2,13 +2,20 @@
 
 Venezuela's economy in nine charts, told in order: oil production, the fall in income, hyperinflation, the bolívar, whose inflation numbers to trust, the people who left, the money they send home, and violent crime. All the data is public and downloaded by one command. All the charts are rebuilt from that data.
 
+What it shows: a tested Python pipeline (pandas, matplotlib) that pulls from six public sources, finds the currency redenominations in the exchange-rate data instead of hard-coding them, and never fills in missing values.
+
+**Status:** active. Data last downloaded 2026-11-28. More chapters are planned (see [Next](#next)).
+
+Needs Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+
 ```bash
+git clone https://github.com/rosyteran/venezuela-in-data && cd venezuela-in-data
 uv run vzdata all     # download the data, build the tables, draw the charts
 uv run vzdata build   # rebuild tables and charts from data/raw/ only
 uv run pytest         # run the tests
 ```
 
-Every chart has a matching table in [`data/processed/`](data/processed/). The raw downloads are in [`data/raw/`](data/raw/). They are unchanged, and `RETRIEVED.txt` holds the download date. The EIA publishes its international data as one large bulk file, so only Venezuela's crude oil series is kept from it, as it appears in the file (retrieved 2026-11-29).
+Every chart has a matching table in [`data/processed/`](data/processed/). The raw downloads are in [`data/raw/`](data/raw/). They are unchanged, and `RETRIEVED.txt` holds the download date. The EIA publishes its international data as one large bulk file, so only Venezuela's crude oil series is kept from it, as it appears in the file (retrieved 2026-11-28).
 
 ---
 
@@ -116,4 +123,4 @@ The official homicide rate peaked at 63 per 100,000 people in 2014. Gaps in the 
 
 This project was built with help from Claude Code, an AI coding assistant. The charts follow a fixed color system. The palette was checked for color-blind readers, every chart is drawn for both light and dark mode, and every chart has a data table.
 
-License: MIT (the code). The data belongs to its publishers, under their own terms.
+License: [MIT](LICENSE) (the code). The data belongs to its publishers, under their own terms.
